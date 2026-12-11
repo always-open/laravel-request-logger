@@ -30,4 +30,11 @@ return [
      * Precision value used in generating occurred_at for request log
      */
     'log_timestamp_precision' => 3,
+
+    /*
+     * Extra header names (case-insensitive) whose values are stored as "[REDACTED]".
+     * These are added to the built-in list, which is always redacted:
+     * Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-Api-Key, X-Auth-Token.
+     */
+    'redact_headers' => [],
 ];

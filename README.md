@@ -118,6 +118,20 @@ function makeFacebookApiCall(array $body, Client $facebook_client)
 
 You can also manually set each property and then save the log instance.
 
+### Redacted headers
+Credentials are never stored. The values of these request and response headers are saved as `[REDACTED]`, while the
+header names are kept: `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key` and `X-Auth-Token`.
+Matching is case-insensitive and applies however the headers are set (`makeFromGuzzle`, `updateFromResponse`, `make`
+or direct assignment).
+
+To redact more headers, add them to `redact_headers` in the published config. They are added to the built-in list,
+which cannot be turned off:
+```php
+'redact_headers' => ['X-Client-Secret'],
+```
+
+Query strings (`params`) and bodies are stored as given, so keep credentials in headers.
+
 ### Testing
 
 ``` bash
