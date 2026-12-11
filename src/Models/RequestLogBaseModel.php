@@ -25,6 +25,21 @@ use Psr\Http\Message\ResponseInterface;
 #[ObservedBy(RequestLogObserver::class)]
 class RequestLogBaseModel extends Model
 {
+    public const REDACTED = '[REDACTED]';
+
+    /**
+     * Headers whose values are never stored. Matched case-insensitively and
+     * extended (never replaced) by the request-logger.redact_headers config.
+     */
+    public const REDACT_HEADERS = [
+        'Authorization',
+        'Proxy-Authorization',
+        'Cookie',
+        'Set-Cookie',
+        'X-Api-Key',
+        'X-Auth-Token',
+    ];
+
     protected $casts = [
         'occurred_at' => 'datetime',
         'created_at' => 'datetime',
@@ -71,5 +86,34 @@ class RequestLogBaseModel extends Model
         $this->save();
 
         return $this;
+    }
+
+    /**
+     * Redact credential headers on every write path (constructor, make(),
+     * makeFromGuzzle(), updateFromResponse() and direct assignment).
+     */
+    public function setAttribute($key, $value)
+    {
+        if (in_array($key, ['request_headers', 'response_headers'], true) && is_array($value)) {
+            $value = static::redactHeaders($value);
+        }
+
+        return parent::setAttribute($key, $value);
+    }
+
+    protected static function redactHeaders(array $headers) : array
+    {
+        $redact = array_map(
+            'strtolower',
+            array_merge(self::REDACT_HEADERS, (array) config('request-logger.redact_headers', [])),
+        );
+
+        foreach ($headers as $name => $value) {
+            if (in_array(strtolower((string) $name), $redact, true)) {
+                $headers[$name] = is_array($value) ? [self::REDACTED] : self::REDACTED;
+            }
+        }
+
+        return $headers;
     }
 }
